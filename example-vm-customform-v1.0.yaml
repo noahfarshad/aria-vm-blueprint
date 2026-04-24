@@ -1,0 +1,786 @@
+layout:
+  pages:
+    - id: page_request_details
+      sections:
+        - id: section_project
+          fields:
+            - id: project
+              display: dropDown
+              signpostPosition: right-middle
+        - id: section_deploymentName
+          fields:
+            - id: deploymentName
+              display: textField
+              signpostPosition: right-middle
+        - id: section_requestFor
+          fields:
+            - id: requestFor
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_requestedForUser
+          fields:
+            - id: requestedForUser
+              display: textField
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      requestFor: Someone else
+                    value: true
+              signpostPosition: right-middle
+        - id: section_catalogItem
+          fields:
+            - id: catalogItem
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_businessJustification
+          fields:
+            - id: businessJustification
+              display: textArea
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_systemCode
+          fields:
+            - id: systemCode
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_environment
+          fields:
+            - id: environment
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_location
+          fields:
+            - id: location
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_tier
+          fields:
+            - id: tier
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+      title: Request Details
+      state: {}
+    - id: page_vm_specs
+      sections:
+        - id: section_serverNameSuffix
+          fields:
+            - id: serverNameSuffix
+              display: textField
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_cpuCount
+          fields:
+            - id: cpuCount
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_memoryGB
+          fields:
+            - id: memoryGB
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_networkSegment
+          fields:
+            - id: networkSegment
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_secondNic
+          fields:
+            - id: secondNic
+              display: checkbox
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      catalogItem: Linux VM
+                    value: true
+                  - equals:
+                      catalogItem: Oracle VM
+                    value: true
+              signpostPosition: right-middle
+        - id: section_secondNetworkSegment
+          fields:
+            - id: secondNetworkSegment
+              display: dropDown
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      secondNic: true
+                    value: true
+              signpostPosition: right-middle
+        - id: section_windowsOsVersion
+          fields:
+            - id: windowsOsVersion
+              display: dropDown
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      catalogItem: Windows VM
+                    value: true
+              signpostPosition: right-middle
+        - id: section_linuxOsVersion
+          fields:
+            - id: linuxOsVersion
+              display: dropDown
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      catalogItem: Linux VM
+                    value: true
+                  - equals:
+                      catalogItem: Oracle VM
+                    value: true
+              signpostPosition: right-middle
+        - id: section_joinDomain
+          fields:
+            - id: joinDomain
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_additionalDiskCount
+          fields:
+            - id: additionalDiskCount
+              display: dropDown
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_disk1SizeGB
+          fields:
+            - id: disk1SizeGB
+              display: integerField
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      additionalDiskCount: 1
+                    value: true
+                  - equals:
+                      additionalDiskCount: 2
+                    value: true
+                  - equals:
+                      additionalDiskCount: 3
+                    value: true
+                  - equals:
+                      additionalDiskCount: 4
+                    value: true
+              signpostPosition: right-middle
+        - id: section_disk2SizeGB
+          fields:
+            - id: disk2SizeGB
+              display: integerField
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      additionalDiskCount: 2
+                    value: true
+                  - equals:
+                      additionalDiskCount: 3
+                    value: true
+                  - equals:
+                      additionalDiskCount: 4
+                    value: true
+              signpostPosition: right-middle
+        - id: section_disk3SizeGB
+          fields:
+            - id: disk3SizeGB
+              display: integerField
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      additionalDiskCount: 3
+                    value: true
+                  - equals:
+                      additionalDiskCount: 4
+                    value: true
+              signpostPosition: right-middle
+        - id: section_disk4SizeGB
+          fields:
+            - id: disk4SizeGB
+              display: integerField
+              state:
+                read-only: false
+                visible:
+                  - equals:
+                      additionalDiskCount: 4
+                    value: true
+              signpostPosition: right-middle
+      title: VM Specifications
+      state: {}
+    - id: page_options
+      sections:
+        - id: section_monitoringRequired
+          fields:
+            - id: monitoringRequired
+              display: checkbox
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_backupRequired
+          fields:
+            - id: backupRequired
+              display: checkbox
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+        - id: section_comments
+          fields:
+            - id: comments
+              display: textArea
+              state:
+                visible: true
+                read-only: false
+              signpostPosition: right-middle
+      title: Monitoring & Options
+      state: {}
+schema:
+  project:
+    label: Project
+    type:
+      dataType: string
+      isMultiple: false
+    valueList:
+      id: projects
+      type: scriptAction
+    constraints:
+      required: true
+  deploymentName:
+    label: Deployment Name
+    type:
+      dataType: string
+      isMultiple: false
+    constraints:
+      required: true
+      max-value: 900
+  requestFor:
+    label: Request For
+    description: Is this request for you or someone else?
+    signpost: Is this request for you or someone else?
+    type:
+      dataType: string
+      isMultiple: false
+    default: Myself
+    valueList:
+      - value: Myself
+        label: Myself
+      - value: Someone else
+        label: Someone else
+  requestedForUser:
+    label: Requested For User
+    description: Email of the user this VM is being requested for
+    signpost: Email of the user this VM is being requested for
+    type:
+      dataType: string
+      isMultiple: false
+    constraints: {}
+  catalogItem:
+    label: Catalog Item
+    description: Select the operating system type
+    signpost: Select the operating system type
+    type:
+      dataType: string
+      isMultiple: false
+    default: Windows VM
+    valueList:
+      - value: Windows VM
+        label: Windows VM
+      - value: Linux VM
+        label: Linux VM
+      - value: Oracle VM
+        label: Oracle VM
+  businessJustification:
+    label: Business Justification
+    description: Provide business justification for this VM request
+    signpost: Provide business justification for this VM request
+    type:
+      dataType: string
+      isMultiple: false
+    constraints:
+      required: true
+      min-value: 10
+      max-value: 2000
+  systemCode:
+    label: System
+    description: Select the CIO system/application this VM will support
+    signpost: Select the CIO system/application this VM will support
+    type:
+      dataType: string
+      isMultiple: false
+    valueList:
+      - value: AD
+        label: AD - Active Directory
+      - value: APPS
+        label: APPS - Applications
+      - value: APSN
+        label: APSN - AppSense
+      - value: AUDB
+        label: AUDB - Audit Database
+      - value: AUTH
+        label: AUTH - Authentication
+      - value: BI
+        label: BI - Business Intelligence
+      - value: BOS
+        label: BOS - Business Operations
+      - value: CC
+        label: CC - Command Center
+      - value: CCTV
+        label: CCTV - Security Cameras
+      - value: CDQ
+        label: CDQ - Data Quality
+      - value: CICD
+        label: CICD - CI/CD Pipeline
+      - value: COG
+        label: COG - Cognos
+      - value: CP
+        label: CP - CostPoint
+      - value: CRE
+        label: CRE - Creative/Events
+      - value: DOC
+        label: DOC - Document Management
+      - value: DOM
+        label: DOM - Domain Services
+      - value: DTP
+        label: DTP - Desktop Publishing
+      - value: EAM
+        label: EAM - Enterprise Asset Mgmt
+      - value: EAW
+        label: EAW - Enterprise App Workstations
+      - value: EDC
+        label: EDC - EDC Platform
+      - value: EDI
+        label: EDI - EDI Integration
+      - value: EFG
+        label: EFG - EFG Platform
+      - value: EM
+        label: EM - Email / Exchange
+      - value: ENG
+        label: ENG - Engineering Tools
+      - value: EPM
+        label: EPM - Enterprise Project Mgmt
+      - value: EPS
+        label: EPS - Endpoint Security
+      - value: ESX
+        label: ESX - VMware Infrastructure
+      - value: FP
+        label: FP - Facilities/Print
+      - value: FRS
+        label: FRS - Financial Reporting
+      - value: FTP
+        label: FTP - File Transfer
+      - value: FUS
+        label: FUS - Fusion Apps
+      - value: FW
+        label: FW - Firewall
+      - value: HCE
+        label: HCE - Healthcare
+      - value: IDM
+        label: IDM - Identity Management
+      - value: IDP
+        label: IDP - Identity Provider
+      - value: INF
+        label: INF - Infrastructure
+      - value: ITS
+        label: ITS - IT Services
+      - value: JUR
+        label: JUR - Jury Systems
+      - value: LEAP
+        label: LEAP - LEAP Platform
+      - value: LMG
+        label: LMG - Legal Management
+      - value: MAC
+        label: MAC - Mac Management
+      - value: MGT
+        label: MGT - Management Tools
+      - value: MON
+        label: MON - Monitoring
+      - value: NBU
+        label: NBU - NetBackup
+      - value: NET
+        label: NET - Network Services
+      - value: NOW
+        label: NOW - ServiceNow
+      - value: OR
+        label: OR - Oracle Database
+      - value: PBI
+        label: PBI - Power BI
+      - value: PBX
+        label: PBX - Telephony
+      - value: PRV
+        label: PRV - Privileged Access
+      - value: PS
+        label: PS - Professional Services
+      - value: RMT
+        label: RMT - Remote Access
+      - value: RPA
+        label: RPA - Robotic Process Automation
+      - value: SAF
+        label: SAF - SAFe/Agile
+      - value: SAN
+        label: SAN - Storage Area Network
+      - value: SAR
+        label: SAR - Security/AV Remediation
+      - value: SBR
+        label: SBR - SBR Platform
+      - value: SCM
+        label: SCM - SCCM/Config Mgmt
+      - value: SIMS
+        label: SIMS - SIMS Platform
+      - value: SLC
+        label: SLC - SLC Platform
+      - value: SOA
+        label: SOA - SOA/Integration
+      - value: SQL
+        label: SQL - SQL Database
+      - value: TE
+        label: TE - TE Platform
+      - value: TID
+        label: TID - TID Platform
+      - value: VCT
+        label: VCT - Virtualization/Citrix
+      - value: VDI
+        label: VDI - Virtual Desktop
+      - value: WITI
+        label: WITI - WITI Platform
+    constraints:
+      required: true
+  environment:
+    label: Environment
+    description: Select the deployment environment
+    signpost: Select the deployment environment
+    type:
+      dataType: string
+      isMultiple: false
+    default: DEV
+    valueList:
+      - value: DEV
+        label: Development
+      - value: PRD
+        label: Production
+      - value: QA
+        label: QA
+      - value: DR
+        label: Disaster Recovery
+      - value: SBX
+        label: Sandbox/Training
+  location:
+    label: Data Center Location
+    description: Select the data center for deployment
+    signpost: Select the data center for deployment
+    type:
+      dataType: string
+      isMultiple: false
+    default: TX-SDDC
+    valueList:
+      - value: TX-SDDC
+        label: TX-SDDC
+      - value: VA-SDDC
+        label: VA-SDDC
+  tier:
+    label: Application Tier
+    description: Select the application tier
+    signpost: Select the application tier
+    type:
+      dataType: string
+      isMultiple: false
+    default: App
+    valueList:
+      - value: App
+        label: App
+      - value: DB
+        label: DB
+      - value: Web
+        label: Web
+  serverNameSuffix:
+    label: Server Name (Suffix)
+    description: >-
+      Enter server name suffix (role + sequence). Prefix is auto-generated from
+      System/Environment/OS selections. Examples: UTIL01, CORP-US01, BOTRUN42
+    signpost: >-
+      Enter server name suffix (role + sequence). Prefix is auto-generated from
+      System/Environment/OS selections. Examples: UTIL01, CORP-US01, BOTRUN42
+    type:
+      dataType: string
+      isMultiple: false
+    constraints:
+      required: true
+      min-value: 1
+      max-value: 50
+  cpuCount:
+    label: CPU
+    description: Number of vCPUs
+    signpost: Number of vCPUs. VMs with more than 16 vCPUs may require capacity review.
+    type:
+      dataType: integer
+      isMultiple: false
+    valueList:
+      - value: 2
+        label: 2 vCPU
+      - value: 4
+        label: 4 vCPU
+      - value: 8
+        label: 8 vCPU
+      - value: 16
+        label: 16 vCPU
+      - value: 32
+        label: 32 vCPU
+  memoryGB:
+    label: Memory (GB)
+    description: Amount of RAM in gigabytes
+    signpost: Amount of RAM in gigabytes
+    type:
+      dataType: integer
+      isMultiple: false
+    valueList:
+      - value: 4
+        label: 4 GB
+      - value: 8
+        label: 8 GB
+      - value: 16
+        label: 16 GB
+      - value: 32
+        label: 32 GB
+      - value: 64
+        label: 64 GB
+      - value: 128
+        label: 128 GB
+  networkSegment:
+    label: NIC1 VLAN
+    description: Select the network segment for the primary NIC
+    signpost: Select the network segment for the primary NIC
+    type:
+      dataType: string
+      isMultiple: false
+    valueList:
+      id: com.essential.aria/getNetworkSegmentsAll
+      type: scriptAction
+  secondNic:
+    label: Add Second NIC (NFS)?
+    description: Add a second NIC for NFS storage (Linux/Oracle VMs only)
+    signpost: Add a second NIC for NFS storage (Linux/Oracle VMs only)
+    type:
+      dataType: boolean
+      isMultiple: false
+    default: false
+    constraints: {}
+  secondNetworkSegment:
+    label: NIC2 VLAN (NFS)
+    description: NFS storage network for Linux/Oracle VMs only
+    signpost: Dedicated NFS storage networks.
+    type:
+      dataType: string
+      isMultiple: false
+    valueList:
+      - value: ''
+        label: '-- Select NFS Network --'
+      - value: txdc-sddc-nfs v105
+        label: txdc-sddc-nfs v105 (TX)
+      - value: txdc-sddc-nfs-secondary v105
+        label: txdc-sddc-nfs-secondary v105 (TX)
+      - value: txdc-sddc-nfs-vms-secondary v105
+        label: txdc-sddc-nfs-vms-secondary v105 (TX)
+      - value: txdev-m-nfs v125
+        label: txdev-m-nfs v125 (TX Dev)
+      - value: vadc-sddc-nfs v1105
+        label: vadc-sddc-nfs v1105 (VA)
+      - value: VADC-SDDC-NFS-DB-SECONDARY-V1105
+        label: VADC-SDDC-NFS-DB-SECONDARY-V1105 (VA DB)
+      - value: vadc-sddc-nfs-vms-secondary v1105
+        label: vadc-sddc-nfs-vms-secondary v1105 (VA)
+      - value: vadev-m-nfs v125
+        label: vadev-m-nfs v125 (VA Dev)
+  windowsOsVersion:
+    label: Windows OS Version
+    description: Select the Windows Server version. Only shown for Windows VMs.
+    signpost: >-
+      Select the Windows Server Datacenter version. win2022-template and
+      win2025-template are confirmed image mappings.
+    type:
+      dataType: string
+      isMultiple: false
+    default: win2022-template
+    valueList:
+      - value: win2022-template
+        label: Windows Server 2022 Datacenter
+      - value: win2025-template
+        label: Windows Server 2025 Datacenter
+  linuxOsVersion:
+    label: Linux OS Version
+    description: Select the Linux distribution. Only shown for Linux/Oracle VMs.
+    signpost: >-
+      rhel8-template and rhel9-template are confirmed image mappings.
+      ubuntu22-template and ubuntu20-template pending verification.
+    type:
+      dataType: string
+      isMultiple: false
+    default: rhel9-template
+    valueList:
+      - value: rhel9-template
+        label: Red Hat Enterprise Linux 9
+      - value: rhel8-template
+        label: Red Hat Enterprise Linux 8
+      - value: ubuntu22-template
+        label: Ubuntu 22
+      - value: ubuntu20-template
+        label: Ubuntu 20
+  joinDomain:
+    label: Join Domain
+    description: Select domain to join post-deploy. Select WORKGROUP to skip domain join.
+    signpost: >-
+      Select the domain this VM should join after deployment. Default is
+      WORKGROUP — no domain join.
+    type:
+      dataType: string
+      isMultiple: false
+    default: WORKGROUP
+    valueList:
+      - value: WORKGROUP
+        label: Do Not Join Domain (WORKGROUP)
+      - value: corp.example.com
+        label: corp.example.com
+      - value: corpdev.example.com
+        label: corpdev.example.com
+  additionalDiskCount:
+    label: Number of Additional Disks
+    description: >-
+      How many additional data disks to attach to this VM (0-4). Disks are
+      attached after VM provisioning by a vRO subscription, before Ansible
+      post-deploy. Disk size fields appear below based on count.
+    signpost: >-
+      Select the number of additional data disks (0-4). Each disk you add will
+      prompt for a size (GB) below. The OS disk is always included and is not
+      counted here. Disks are added by a vRO subscription on the
+      compute.provision.post event so they are available before Ansible runs.
+    type:
+      dataType: integer
+      isMultiple: false
+    default: 0
+    valueList:
+      - value: 0
+        label: None (0 disks)
+      - value: 1
+        label: 1 additional disk
+      - value: 2
+        label: 2 additional disks
+      - value: 3
+        label: 3 additional disks
+      - value: 4
+        label: 4 additional disks
+  disk1SizeGB:
+    label: Disk 1 Size (GB)
+    description: Size in GB for the 1st additional data disk (minimum 1 GB).
+    signpost: >-
+      Size in GB for the 1st additional data disk. Minimum 1 GB, maximum 2048
+      GB.
+    type:
+      dataType: integer
+      isMultiple: false
+    default: 100
+    constraints:
+      required: true
+      min-value: 1
+      max-value: 2048
+  disk2SizeGB:
+    label: Disk 2 Size (GB)
+    description: Size in GB for the 2nd additional data disk (minimum 1 GB).
+    signpost: >-
+      Size in GB for the 2nd additional data disk. Minimum 1 GB, maximum 2048
+      GB.
+    type:
+      dataType: integer
+      isMultiple: false
+    default: 100
+    constraints:
+      required: true
+      min-value: 1
+      max-value: 2048
+  disk3SizeGB:
+    label: Disk 3 Size (GB)
+    description: Size in GB for the 3rd additional data disk (minimum 1 GB).
+    signpost: >-
+      Size in GB for the 3rd additional data disk. Minimum 1 GB, maximum 2048
+      GB.
+    type:
+      dataType: integer
+      isMultiple: false
+    default: 100
+    constraints:
+      required: true
+      min-value: 1
+      max-value: 2048
+  disk4SizeGB:
+    label: Disk 4 Size (GB)
+    description: Size in GB for the 4th additional data disk (minimum 1 GB).
+    signpost: >-
+      Size in GB for the 4th additional data disk. Minimum 1 GB, maximum 2048
+      GB.
+    type:
+      dataType: integer
+      isMultiple: false
+    default: 100
+    constraints:
+      required: true
+      min-value: 1
+      max-value: 2048
+  monitoringRequired:
+    label: Is Monitoring Required?
+    type:
+      dataType: boolean
+      isMultiple: false
+    default: true
+  backupRequired:
+    label: Is Backup Required?
+    type:
+      dataType: boolean
+      isMultiple: false
+    default: false
+  comments:
+    label: Comments
+    description: Any additional comments or special requirements
+    signpost: Any additional comments or special requirements
+    type:
+      dataType: string
+      isMultiple: false
+    constraints:
+      max-value: 2000
+options:
+  externalValidations: []

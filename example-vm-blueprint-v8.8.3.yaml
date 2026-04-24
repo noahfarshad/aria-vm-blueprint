@@ -1,0 +1,563 @@
+formatVersion: 2
+name: Essential Coach VM Deployment
+version: 8.8.3
+description: |
+  Unified VM deployment blueprint for Essential Coach SDDC environments.
+
+  PHASE 1 OF DYNAMIC DISK MIGRATION (v8.8.0):
+    Disk resources have been REMOVED from the blueprint. Disk inputs
+    (additionalDiskCount, disk1-4SizeGB) are preserved and flow into
+    customProperties on the VM. A vRO event subscription on
+    compute.provision.post (Phase 3) will read these customProperties
+    and attach disks via vCenter API after VM provisioning, before
+    Ansible post-deploy runs.
+
+    Phase 1 (THIS VERSION): Clean baseline — no disk resources, inputs
+                            captured in customProperties for downstream use.
+    Phase 2 (next):         Register vRO subscription with dry-run logging
+                            to validate event firing and data flow.
+    Phase 3 (final):        Enable actual disk attach via VcVirtualMachine
+                            reconfigVM_Task in the subscription action.
+
+    Why this approach: Aria's blueprint-level conditional disks
+    (count: 0 expressions) failed to skip allocation across v8.6.17,
+    v8.6.19, v8.6.20, v8.7.0, and v8.7.1. Every deployment with
+    additionalDiskCount = 0 still hit "Unable to provision disk as
+    disk and compute storage are not compatible" because the disk
+    resource was being allocated regardless of count expression.
+    Moving disk attachment to a post-provisioning event subscription
+    bypasses Aria's storage compatibility validation entirely —
+    vCenter handles disk placement on the VM's already-selected
+    datastore.
+
+  Post-Deploy Strategy:
+    - Windows: customizationSpec 'aria-windows-postdeploy' handles Sysprep.
+      Cloud.Ansible runs windows_postdeploy.yml from control node.
+    - Linux: Cloud.Ansible resource for post-deploy configuration.
+    - Ansible runs AFTER the disk subscription completes (Phase 3),
+      so playbooks can format/mount any disks added by the subscription.
+
+  Domain Join:
+    - joinDomain input passed as customProperty to Ansible post-deploy.
+    - Options: corp.example.com, corpdev.example.com, WORKGROUP (no join).
+    - Default: WORKGROUP — no domain join unless explicitly selected.
+
+  Image Mappings (confirmed in Cloud Assembly):
+    Windows:
+      - win2022-template   → Windows Server 2022 Datacenter
+      - win2025-template   → Windows Server 2025 Datacenter
+    Linux:
+      - rhel9-template     → Red Hat Enterprise Linux 9
+      - rhel8-template     → Red Hat Enterprise Linux 8
+      - ubuntu22-template  → Ubuntu 22 (verify mapping)
+      - ubuntu20-template  → Ubuntu 20 (verify mapping)
+    Oracle:
+      - oracle-linux-template (existing, unchanged)
+
+  v8.8.3 - Consolidated disk tags: replaced 5 individual tags (diskCount +
+            disk1Size-disk4Size) with 2 tags (diskCount + diskSizes as
+            comma-separated). Action removes both tags from the VM after
+            processing so they don't clutter vCenter.
+  v8.8.2 - Added disk values as VM tags (diskCount, disk1Size-disk4Size).
+            The __ prefix for extraConfig passthrough is blocked by the Cloud
+            Assembly blueprint validator ("property names must not start with _").
+            Tags are confirmed present in the compute.provision.post event
+            payload (verified via debug dump in v6). The vRO action reads
+            disk values directly from inputProperties.get("tags") — no API
+            calls, no extraConfig, no vSphere lookups needed for the data.
+  v8.8.1 - SUPERSEDED: attempted __ extraConfig passthrough, blocked by validator.
+  v8.8.0 - PHASE 1: Removed Cloud_vSphere_Disk_1-4 resources entirely.
+            Disk inputs (additionalDiskCount, disk1-4SizeGB) preserved
+            and flowed to customProperties for Phase 3 vRO subscription
+            consumption. Baseline VM deployment now succeeds independent
+            of disk request — storage compatibility validation no longer
+            applies because no disks are in the blueprint graph.
+  v8.7.1 - Quoted count expressions to fix YAML parser. (SUPERSEDED —
+            Aria still allocated disks despite count: 0 evaluation.)
+  v8.7.0 - REDESIGN with additionalDiskCount dropdown. (SUPERSEDED.)
+  v8.6.20 - Restored attachedTo and location constraint. (SUPERSEDED.)
+  v8.6.19 - Stripped disk properties to minimal. (SUPERSEDED.)
+  v8.6.18 - Added provisioningType:thin and diskMode:dependent.
+  v8.6.17 - Added location constraint to disk resources.
+  v8.6.16 - Fixed networks String/List cast error. Static NIC declaration.
+  v8.6.15 - Moved disk attachment to attachedTo on disk resources.
+  v8.6.14 - Fixed attachedDisks block scalar type error. Added joinDomain.
+  v8.6.13 - Added windowsOsVersion. Confirmed image mapping names.
+  v8.6.12 - Added per-disk sizing, linuxOsVersion.
+  v8.6.11 - capacityGb guard for optional disk.
+  v8.6.10 - Removed networkProfile constraint.
+  Author: Noah Farshad (noah@essential.coach)
+  Last Updated: 2026-04-14
+outputs:
+  vmName:
+    type: string
+    title: VM Name
+    value: ${resource.Cloud_vSphere_Machine_1.resourceName}
+  ipAddress:
+    type: string
+    title: IP Address
+    value: ${resource.Cloud_vSphere_Machine_1.networks[0].address}
+  gateway:
+    type: string
+    title: Gateway
+    value: ${resource.Cloud_vSphere_Machine_1.customProperties.bluecatGateway}
+  networkSegment:
+    type: string
+    title: Network Segment
+    value: ${input.networkSegment}
+  clusterName:
+    type: string
+    title: Compute Cluster
+    value: ${resource.Cloud_vSphere_Machine_1.clusterName}
+  datastoreName:
+    type: string
+    title: Datastore
+    value: ${resource.Cloud_vSphere_Machine_1.storage.datastoreName}
+  additionalDiskCount:
+    type: integer
+    title: Additional Disks Requested
+    value: ${input.additionalDiskCount}
+inputs:
+  requestFor:
+    type: string
+    title: Request For
+    oneOf:
+      - title: Myself
+        const: Myself
+      - title: Someone else
+        const: Someone else
+    default: Myself
+  requestedForUser:
+    type: string
+    title: Requested For User
+    default: ''
+  catalogItem:
+    type: string
+    title: Catalog Item
+    oneOf:
+      - title: Windows VM
+        const: Windows VM
+      - title: Linux VM
+        const: Linux VM
+      - title: Oracle VM
+        const: Oracle VM
+    default: Windows VM
+  windowsOsVersion:
+    type: string
+    title: Windows OS Version
+    oneOf:
+      - title: Windows Server 2022 Datacenter
+        const: win2022-template
+      - title: Windows Server 2025 Datacenter
+        const: win2025-template
+    default: win2022-template
+  linuxOsVersion:
+    type: string
+    title: Linux OS Version
+    oneOf:
+      - title: Red Hat Enterprise Linux 9
+        const: rhel9-template
+      - title: Red Hat Enterprise Linux 8
+        const: rhel8-template
+      - title: Ubuntu 22
+        const: ubuntu22-template
+      - title: Ubuntu 20
+        const: ubuntu20-template
+    default: rhel9-template
+  joinDomain:
+    type: string
+    title: Join Domain
+    oneOf:
+      - title: Do Not Join Domain (WORKGROUP)
+        const: WORKGROUP
+      - title: corp.example.com
+        const: corp.example.com
+      - title: corpdev.example.com
+        const: corpdev.example.com
+    default: WORKGROUP
+  businessJustification:
+    type: string
+    title: Business Justification
+    minLength: 10
+    maxLength: 2000
+  ciocTicket:
+    type: string
+    title: ServiceDesk Ticket
+    default: ''
+  systemCode:
+    type: string
+    title: System
+    oneOf:
+      - title: AD - Active Directory
+        const: AD
+      - title: APPS - Applications
+        const: APPS
+      - title: APSN - AppSense
+        const: APSN
+      - title: AUDB - Audit Database
+        const: AUDB
+      - title: AUTH - Authentication
+        const: AUTH
+      - title: BI - Business Intelligence
+        const: BI
+      - title: BOS - Business Operations
+        const: BOS
+      - title: CC - Command Center
+        const: CC
+      - title: CCTV - Security Cameras
+        const: CCTV
+      - title: CDQ - Data Quality
+        const: CDQ
+      - title: CICD - CI/CD Pipeline
+        const: CICD
+      - title: COG - Cognos
+        const: COG
+      - title: CP - CostPoint
+        const: CP
+      - title: CRE - Creative/Events
+        const: CRE
+      - title: DOC - Document Management
+        const: DOC
+      - title: DOM - Domain Services
+        const: DOM
+      - title: DTP - Desktop Publishing
+        const: DTP
+      - title: EAM - Enterprise Asset Mgmt
+        const: EAM
+      - title: EAW - Enterprise App Workstations
+        const: EAW
+      - title: EDC - EDC Platform
+        const: EDC
+      - title: EDI - EDI Integration
+        const: EDI
+      - title: EFG - EFG Platform
+        const: EFG
+      - title: EM - Email / Exchange
+        const: EM
+      - title: ENG - Engineering Tools
+        const: ENG
+      - title: EPM - Enterprise Project Mgmt
+        const: EPM
+      - title: EPS - Endpoint Security
+        const: EPS
+      - title: ESX - VMware Infrastructure
+        const: ESX
+      - title: FP - Facilities/Print
+        const: FP
+      - title: FRS - Financial Reporting
+        const: FRS
+      - title: FTP - File Transfer
+        const: FTP
+      - title: FUS - Fusion Apps
+        const: FUS
+      - title: FW - Firewall
+        const: FW
+      - title: HCE - Healthcare
+        const: HCE
+      - title: IDM - Identity Management
+        const: IDM
+      - title: IDP - Identity Provider
+        const: IDP
+      - title: INF - Infrastructure
+        const: INF
+      - title: ITS - IT Services
+        const: ITS
+      - title: JUR - Jury Systems
+        const: JUR
+      - title: LEAP - LEAP Platform
+        const: LEAP
+      - title: LMG - Legal Management
+        const: LMG
+      - title: MAC - Mac Management
+        const: MAC
+      - title: MGT - Management Tools
+        const: MGT
+      - title: MON - Monitoring
+        const: MON
+      - title: NBU - NetBackup
+        const: NBU
+      - title: NET - Network Services
+        const: NET
+      - title: NOW - ServiceNow
+        const: NOW
+      - title: OR - Oracle Database
+        const: OR
+      - title: PBI - Power BI
+        const: PBI
+      - title: PBX - Telephony
+        const: PBX
+      - title: PRV - Privileged Access
+        const: PRV
+      - title: PS - Professional Services
+        const: PS
+      - title: RMT - Remote Access
+        const: RMT
+      - title: RPA - Robotic Process Automation
+        const: RPA
+      - title: SAF - SAFe/Agile
+        const: SAF
+      - title: SAN - Storage Area Network
+        const: SAN
+      - title: SAR - Security/AV Remediation
+        const: SAR
+      - title: SBR - SBR Platform
+        const: SBR
+      - title: SCM - SCCM/Config Mgmt
+        const: SCM
+      - title: SIMS - SIMS Platform
+        const: SIMS
+      - title: SLC - SLC Platform
+        const: SLC
+      - title: SOA - SOA/Integration
+        const: SOA
+      - title: SQL - SQL Database
+        const: SQL
+      - title: TE - TE Platform
+        const: TE
+      - title: TID - TID Platform
+        const: TID
+      - title: VCT - Virtualization/Citrix
+        const: VCT
+      - title: VDI - Virtual Desktop
+        const: VDI
+      - title: WITI - WITI Platform
+        const: WITI
+  environment:
+    type: string
+    title: Environment
+    oneOf:
+      - title: Development
+        const: DEV
+      - title: Production
+        const: PRD
+      - title: QA
+        const: QA
+      - title: Disaster Recovery
+        const: DR
+      - title: Sandbox/Training
+        const: SBX
+    default: DEV
+  location:
+    type: string
+    title: Data Center Location
+    oneOf:
+      - title: TX-SDDC
+        const: TX-SDDC
+      - title: VA-SDDC
+        const: VA-SDDC
+    default: TX-SDDC
+  tier:
+    type: string
+    title: Application Tier
+    oneOf:
+      - title: App
+        const: App
+      - title: DB
+        const: DB
+      - title: Web
+        const: Web
+    default: App
+  serverNameSuffix:
+    type: string
+    title: Server Name
+    minLength: 1
+    maxLength: 50
+  cpuCount:
+    type: integer
+    title: CPU
+    oneOf:
+      - title: 2 vCPU
+        const: 2
+      - title: 4 vCPU
+        const: 4
+      - title: 8 vCPU
+        const: 8
+      - title: 16 vCPU
+        const: 16
+      - title: 32 vCPU
+        const: 32
+    default: 4
+  memoryGB:
+    type: integer
+    title: Memory (GB)
+    oneOf:
+      - title: 4 GB
+        const: 4
+      - title: 8 GB
+        const: 8
+      - title: 16 GB
+        const: 16
+      - title: 32 GB
+        const: 32
+      - title: 64 GB
+        const: 64
+      - title: 128 GB
+        const: 128
+    default: 8
+  networkSegment:
+    type: string
+    title: NIC1 VLAN
+    $dynamicEnum: /data/vro-actions/com.essential.aria/getNetworkSegmentsAll
+  secondNic:
+    type: boolean
+    title: Add Second NIC (NFS)?
+    default: false
+  secondNetworkSegment:
+    type: string
+    title: NIC2 VLAN (NFS)
+    default: ''
+  additionalDiskCount:
+    type: integer
+    title: Number of Additional Disks
+    description: |
+      How many additional data disks to attach. Disks are added by a vRO subscription after VM provisioning, before Ansible post-deploy.
+    oneOf:
+      - title: None (0 disks)
+        const: 0
+      - title: 1 additional disk
+        const: 1
+      - title: 2 additional disks
+        const: 2
+      - title: 3 additional disks
+        const: 3
+      - title: 4 additional disks
+        const: 4
+    default: 0
+  disk1SizeGB:
+    type: integer
+    title: Disk 1 Size (GB)
+    description: Size in GB for the 1st additional data disk.
+    minimum: 1
+    maximum: 2048
+    default: 100
+  disk2SizeGB:
+    type: integer
+    title: Disk 2 Size (GB)
+    description: Size in GB for the 2nd additional data disk.
+    minimum: 1
+    maximum: 2048
+    default: 100
+  disk3SizeGB:
+    type: integer
+    title: Disk 3 Size (GB)
+    description: Size in GB for the 3rd additional data disk.
+    minimum: 1
+    maximum: 2048
+    default: 100
+  disk4SizeGB:
+    type: integer
+    title: Disk 4 Size (GB)
+    description: Size in GB for the 4th additional data disk.
+    minimum: 1
+    maximum: 2048
+    default: 100
+  monitoringRequired:
+    type: boolean
+    title: Is Monitoring Required?
+    default: true
+  backupRequired:
+    type: boolean
+    title: Is Backup Required?
+    default: false
+  comments:
+    type: string
+    title: Comments
+    maxLength: 2000
+    default: ''
+resources:
+  Cloud_vSphere_Machine_1:
+    type: Cloud.vSphere.Machine
+    properties:
+      name: '${input.systemCode + (input.environment == "DEV" || input.environment == "SBX" ? (input.catalogItem == "Windows VM" ? "D" : input.catalogItem == "Linux VM" ? "U" : "O") : input.environment == "PRD" ? "P" : input.environment == "QA" ? "Q" : "R") + "-" + input.serverNameSuffix}'
+      image: '${input.catalogItem == "Windows VM" ? input.windowsOsVersion : input.catalogItem == "Oracle VM" ? "oracle-linux-template" : input.linuxOsVersion}'
+      cpuCount: ${input.cpuCount}
+      totalMemoryMB: ${input.memoryGB * 1024}
+      constraints:
+        - tag: location:${input.location}
+      folderName: '${(input.location == "TX-SDDC" ? "TX-CORP-IT/" : "VA-CORP-IT/") + input.systemCode + "/" + (input.environment == "PRD" ? "PRD" : input.environment == "QA" ? "QA" : input.environment == "DR" ? "DR" : input.environment == "SBX" ? "SBX" : "DEV")}'
+      customizationSpec: '${input.catalogItem == "Windows VM" ? "aria-windows-postdeploy" : ""}'
+      tags:
+        - key: Environment
+          value: ${input.environment}
+        - key: System
+          value: ${input.systemCode}
+        - key: Tier
+          value: ${input.tier}
+        - key: Location
+          value: ${input.location}
+        - key: Monitoring
+          value: '${input.monitoringRequired ? "enabled" : "disabled"}'
+        - key: Backup
+          value: '${(input.backupRequired ? "enabled" : "disabled") + "|" + input.additionalDiskCount + ":" + input.disk1SizeGB + "," + input.disk2SizeGB + "," + input.disk3SizeGB + "," + input.disk4SizeGB}'
+        - key: networkSegment
+          value: ${input.networkSegment}
+      networks:
+        - network: ${resource.Cloud_vSphere_Network_1.id}
+          assignment: static
+          domain: corp.example.com
+      customProperties:
+        networkSegment: ${input.networkSegment}
+        location: ${input.location}
+        catalogItem: ${input.catalogItem}
+        windowsOsVersion: ${input.windowsOsVersion}
+        linuxOsVersion: ${input.linuxOsVersion}
+        joinDomain: ${input.joinDomain}
+        businessJustification: ${input.businessJustification}
+        ciocTicket: ${input.ciocTicket}
+        systemCode: ${input.systemCode}
+        tier: ${input.tier}
+        environment: ${input.environment}
+        requestedBy: ${env.requestedBy}
+        monitoringRequired: ${input.monitoringRequired}
+        backupRequired: ${input.backupRequired}
+        comments: ${input.comments}
+        additionalDiskCount: ${input.additionalDiskCount}
+        disk1SizeGB: ${input.disk1SizeGB}
+        disk2SizeGB: ${input.disk2SizeGB}
+        disk3SizeGB: ${input.disk3SizeGB}
+        disk4SizeGB: ${input.disk4SizeGB}
+        intendedFolder: '${(input.location == "TX-SDDC" ? "TX-CORP-IT/" : "VA-CORP-IT/") + input.systemCode + "/" + (input.environment == "PRD" ? "PRD" : input.environment == "QA" ? "QA" : input.environment == "DR" ? "DR" : input.environment == "SBX" ? "SBX" : "DEV")}'
+        softwareName: '${input.catalogItem == "Windows VM" ? input.windowsOsVersion : input.catalogItem == "Oracle VM" ? "oracle-linux-template" : input.linuxOsVersion}'
+  Cloud_vSphere_Network_1:
+    type: Cloud.vSphere.Network
+    properties:
+      networkType: existing
+      constraints:
+        - tag: segment:${input.networkSegment}
+  Cloud_vSphere_Network_2:
+    type: Cloud.vSphere.Network
+    allocatePerInstance: true
+    count: '${input.secondNic && input.catalogItem != "Windows VM" ? 1 : 0}'
+    properties:
+      networkType: existing
+      constraints:
+        - tag: 'segment:${input.secondNic && input.secondNetworkSegment != "" ? input.secondNetworkSegment : input.networkSegment}'
+  Cloud_Ansible_Windows:
+    type: Cloud.Ansible
+    allocatePerInstance: true
+    count: '${input.catalogItem == "Windows VM" ? 1 : 0}'
+    properties:
+      host: ${resource.Cloud_vSphere_Machine_1.*}
+      osType: windows
+      account: esxq-vra-ansible
+      username: Administrator
+      password: ${secret.windows_local_admin}
+      inventoryFile: /home/ansible/production/ansible/playbooks/inventories/Prod/hosts
+      maxConnectionRetries: 5
+      groups:
+        - windows_postdeploy
+      playbookRunUsername: root
+      playbookRunUserPassword: ${secret.ansible_password}
+      playbooks:
+        provision:
+          - /home/ansible/production/ansible/playbooks/production/windows_postdeploy.yml
+  Cloud_Ansible_Linux:
+    type: Cloud.Ansible
+    allocatePerInstance: true
+    count: '${input.catalogItem != "Windows VM" ? 1 : 0}'
+    properties:
+      host: ${resource.Cloud_vSphere_Machine_1.*}
+      osType: linux
+      account: esxq-vra-ansible
+      username: ansible
+      password: ${secret.ansible_password}
